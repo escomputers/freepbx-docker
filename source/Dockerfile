@@ -1,19 +1,26 @@
+# BuildKit can download the trust bundle before Debian has system certificates.
+FROM scratch AS bootstrap-certificates
+ADD --checksum=sha256:b9f76b5271a7ac373fd5e7e1b5b826a71ddd702b42a0d104955ecb1acfffc94b https://snapshot.debian.org/file/a629617be57f8b5b330487277c650262e0a79e8f /ca-certificates.deb
+
 FROM debian:bookworm-slim@sha256:67b30a61dc87758f0caf819646104f29ecbda97d920aaf5edc834128ac8493d3
 
 ENV DEBIAN_FRONTEND=noninteractive
 
 # Rebuild the package environment using repositories from the original build date.
 # Accept expired dates only for these historical repositories; signature checks remain enabled.
-# Install CA certificates over HTTP, then use HTTPS for the same snapshot.
-RUN rm -f /etc/apt/sources.list /etc/apt/sources.list.d/debian.sources \
+# Use the extracted certificates until APT installs the system trust bundle.
+RUN --mount=type=bind,from=bootstrap-certificates,source=/ca-certificates.deb,target=/tmp/bootstrap-ca-certificates.deb \
+  dpkg-deb -x /tmp/bootstrap-ca-certificates.deb /tmp/bootstrap-ca \
+  && cat /tmp/bootstrap-ca/usr/share/ca-certificates/mozilla/*.crt > /tmp/bootstrap-ca.pem \
+  && rm -f /etc/apt/sources.list /etc/apt/sources.list.d/debian.sources \
   && printf '%s\n' \
-    'deb [check-valid-until=no] http://snapshot.debian.org/archive/debian/20260510T230000Z/ bookworm main' \
-    'deb [check-valid-until=no] http://snapshot.debian.org/archive/debian/20260510T230000Z/ bookworm-updates main' \
-    'deb [check-valid-until=no] http://snapshot.debian.org/archive/debian-security/20260510T230000Z/ bookworm-security main' \
+    'deb [check-valid-until=no] https://snapshot.debian.org/archive/debian/20260510T230000Z/ bookworm main' \
+    'deb [check-valid-until=no] https://snapshot.debian.org/archive/debian/20260510T230000Z/ bookworm-updates main' \
+    'deb [check-valid-until=no] https://snapshot.debian.org/archive/debian-security/20260510T230000Z/ bookworm-security main' \
     > /etc/apt/sources.list \
-  && apt-get update \
-  && apt-get install -y ca-certificates \
-  && sed -i 's|http://snapshot.debian.org/|https://snapshot.debian.org/|g' /etc/apt/sources.list
+  && apt-get -o Acquire::https::CAInfo=/tmp/bootstrap-ca.pem update \
+  && apt-get -o Acquire::https::CAInfo=/tmp/bootstrap-ca.pem install -y ca-certificates \
+  && rm -rf /tmp/bootstrap-ca /tmp/bootstrap-ca.pem
 
 WORKDIR /usr/src
 
@@ -84,7 +91,7 @@ RUN set -eux \
   && a2enmod rewrite \
   && apache2ctl -t \
   && echo "ServerName localhost" >> /etc/apache2/apache2.conf \
-  && rm -rf /usr/src/asterisk-${ASTERISK_VERSION} asterisk.tar.gz /var/www/html/index.html \
+  && rm -rf "/usr/src/asterisk-${ASTERISK_VERSION}" /usr/src/asterisk.tar.gz /var/www/html/index.html \
   && apt-get clean \
   && rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
 

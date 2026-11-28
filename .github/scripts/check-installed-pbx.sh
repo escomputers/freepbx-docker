@@ -7,7 +7,7 @@ status=$(docker compose exec -T freepbx curl --silent --show-error \
   --max-time 15 --output /dev/null --write-out '%{http_code}' \
   http://127.0.0.1/admin/config.php)
 echo "Admin page HTTP status: $status"
-test "$status" = 200
+[[ "$status" == 200 ]] || exit 1
 docker compose exec -T freepbx fwconsole reload
 
 # The upgrade test stores the same identifier in FreePBX and in both volumes.
