@@ -48,11 +48,9 @@ for arg in "$@"; do
     prev=""
     continue
   fi
-  case "$arg" in
-    --rtp)
-      prev="--rtp"
-      ;;
-  esac
+  if [[ "$arg" == "--rtp" ]]; then
+    prev="--rtp"
+  fi
 done
 
 if [[ -n "$prev" ]]; then

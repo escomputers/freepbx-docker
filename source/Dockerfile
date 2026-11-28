@@ -84,7 +84,7 @@ RUN set -eux \
   && a2enmod rewrite \
   && apache2ctl -t \
   && echo "ServerName localhost" >> /etc/apache2/apache2.conf \
-  && rm -rf /usr/src/asterisk-${ASTERISK_VERSION} asterisk.tar.gz /var/www/html/index.html \
+  && rm -rf "/usr/src/asterisk-${ASTERISK_VERSION}" /usr/src/asterisk.tar.gz /var/www/html/index.html \
   && apt-get clean \
   && rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
 
