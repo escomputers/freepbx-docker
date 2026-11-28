@@ -19,7 +19,7 @@ RUN --mount=type=bind,from=bootstrap-certificates,source=/ca-certificates.deb,ta
     'deb [check-valid-until=no] https://snapshot.debian.org/archive/debian-security/20260510T230000Z/ bookworm-security main' \
     > /etc/apt/sources.list \
   && apt-get -o Acquire::https::CAInfo=/tmp/bootstrap-ca.pem update \
-  && apt-get -o Acquire::https::CAInfo=/tmp/bootstrap-ca.pem install -y ca-certificates \
+  && apt-get -o Acquire::https::CAInfo=/tmp/bootstrap-ca.pem install -y --no-install-recommends ca-certificates \
   && rm -rf /tmp/bootstrap-ca /tmp/bootstrap-ca.pem
 
 WORKDIR /usr/src
