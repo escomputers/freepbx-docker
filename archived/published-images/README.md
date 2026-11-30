@@ -1,3 +1,5 @@
+This file documents how to rebuild `17-nofail2ban-r1` and `17-nofail2ban-r2`, the two releases built by applying changes on top of previously published FreePBX images.
+
 ## 17-nofail2ban-r1
 
 This published tag starts from the original image `escomputers/freepbx:17-nofail2ban` (identified by its digest) and brings the following changes:
