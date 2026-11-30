@@ -56,9 +56,22 @@ jobs:
 
       - name: Build the linux/amd64 image
         id: image
+        shell: bash
         run: |
+          labels=(--label "org.opencontainers.image.revision=$GITHUB_SHA")
+          # For numbered releases, link to the changelog at the Git tag so the image
+          # description always points to the notes published with that release.
+          # Manual builds do not require a changelog entry.
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            if ! grep -Fxq "## $GITHUB_REF_NAME" CHANGELOG.md; then
+              echo "::error::Missing section '## $GITHUB_REF_NAME' in CHANGELOG.md."
+              exit 1
+            fi
+            notes_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/CHANGELOG.md#$GITHUB_REF_NAME"
+            labels+=(--label "org.opencontainers.image.description=Release notes: $notes_url")
+          fi
           docker build --platform linux/amd64 \
-            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            "${labels[@]}" \
             --tag "freepbx:${GITHUB_SHA}" ./source
 
       - name: Prepare the fresh installation
