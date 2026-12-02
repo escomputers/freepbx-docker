@@ -4,12 +4,12 @@
 
 | Archive | SHA-256 | Upstream | 
 | --- | --- | --- |
-| [asterisk-21.10.2.tar.gz](https://github.com/escomputers/freepbx-docker/releases/download/v21.10.2/asterisk-21.10.2.tar.gz) | `9624e807a1138cabed14431a326c9870e53fc132738dbbd61314abc027785d94` | [asterisk-21.10.2.sha256](https://downloads.asterisk.org/pub/telephony/asterisk/releases/asterisk-21.10.2.sha256) |
+| [asterisk-22.12.0.tar.gz](https://github.com/escomputers/freepbx-docker/releases/download/v22.12.0/asterisk-22.12.0.tar.gz) | `f8b2ba98aac6c4ff3376bc0a2868bea6ed577ca684efb7ec739ae6e8ce6e35e2` | [asterisk-22.12.0.sha256](https://downloads.asterisk.org/pub/telephony/asterisk/releases/asterisk-22.12.0.sha256) |
 
-The archive’s GPG signature was verified using the [detached signature published by Asterisk](https://downloads.asterisk.org/pub/telephony/asterisk/releases/asterisk-21.10.2.tar.gz.asc):
+The archive’s GPG signature was verified using the [detached signature published by Asterisk](https://downloads.asterisk.org/pub/telephony/asterisk/releases/asterisk-22.12.0.tar.gz.asc):
 - Signer: `Asterisk Development Team <asteriskteam@digium.com>`.
 - Full signing-key fingerprint: `F2FC93DB7587BD1FB49E045A5D984BE337191CE7`.
-- Signature date: 2025-08-28.
+- Signature date: 2026-11-05.
 
 The public key was retrieved from the [Ubuntu keyserver by its full fingerprint](https://keyserver.ubuntu.com/pks/lookup?op=get&search=0xF2FC93DB7587BD1FB49E045A5D984BE337191CE7).\
 Its identity was cross-checked against the [Debian announcement identifying this upstream signing key](https://lists.debian.org/debian-devel-changes/2020/08/msg03590.html) and the [Asterisk developer's key-distribution guidance](https://community.asterisk.org/t/gpg-key-for-downloads-asterisk-org/87164/2).
