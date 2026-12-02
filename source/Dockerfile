@@ -26,9 +26,9 @@ WORKDIR /usr/src
 
 # Pinned source versions and archive checksums (see SOURCES.md).
 # When overriding a source version, also provide its verified SHA-256.
-ARG ASTERISK_VERSION=21.10.2
-ARG ASTERISK_VERSION_TAG=21.10.2
-ARG ASTERISK_SHA256=9624e807a1138cabed14431a326c9870e53fc132738dbbd61314abc027785d94
+ARG ASTERISK_VERSION=22.12.0
+ARG ASTERISK_VERSION_TAG=22.12.0
+ARG ASTERISK_SHA256=f8b2ba98aac6c4ff3376bc0a2868bea6ed577ca684efb7ec739ae6e8ce6e35e2
 
 ARG FREEPBX_VERSION=17.0.21
 ARG FREEPBX_VERSION_TAG=17.0.2
@@ -70,6 +70,10 @@ RUN set -eux \
   && menuselect/menuselect --disable BUILD_NATIVE --enable format_mp3 menuselect.makeopts \
   && make -j"$(nproc)" \
   && make install \
+  # An existing /var volume hides the XML installed by this build.
+  # Keep a copy outside that mount so the entrypoint can restore it at startup.
+  && install -D -m 0644 /var/lib/asterisk/documentation/core-en_US.xml \
+    /usr/local/share/asterisk/core-en_US.xml \
   && make samples \
   && ldconfig \
   # Create asterisk user and give permissions
