@@ -1,5 +1,12 @@
 # Image changelog
 
+## 17-nofail2ban-r4
+
+- Upgraded Asterisk from 21.10.2 to 22.12.0 LTS.
+- To support upgrades from Asterisk 21 to 22 with existing volumes, the container now refreshes Asterisk’s bundled XML documentation at startup if it is missing or outdated.
+- Updated Debian security packages, including PHP 8.2.36.
+- Added a link to the release notes in the image description.
+
 ## 17-nofail2ban-r3
 
 - Updated Debian security packages.
