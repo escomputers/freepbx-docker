@@ -1,8 +1,8 @@
 ## Introduction
 
-This is MVP [Docker Compose](https://docs.docker.com/compose/) application for having [FreePBX](https://www.freepbx.org) - A Voice over IP manager for [Asterisk](https://www.asterisk.org), running in containers.
+This project provides a Docker Compose deployment of [FreePBX](https://www.freepbx.org) and [Asterisk](https://www.asterisk.org), designed to simplify installation, maintenance and security updates.
 
-Upon starting this multi-container application, it will give you a turnkey PBX system for SIP calling.
+Upon starting this multi-container application, it will give you a turnkey secure PBX system for SIP calling.
 
 * FreePBX 17.0.21
 * PHP 8.2
