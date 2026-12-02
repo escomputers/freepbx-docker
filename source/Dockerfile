@@ -134,7 +134,6 @@ RUN sed -i "s|^smtp_sasl_password_maps.*|smtp_sasl_password_maps = texthash:/run
 # Install the approved security packages and keep them for updating existing volumes.
 COPY apply-security-updates.sh /usr/local/sbin/apply-security-updates.sh
 
-RUN dpkg --force-confold --install /opt/freepbx-security/debs/*.deb \
-  && bash /usr/local/sbin/apply-security-updates.sh
+RUN bash /usr/local/sbin/apply-security-updates.sh
 
 CMD ["/usr/bin/env", "bash", "/usr/local/src/entrypoint.sh"]

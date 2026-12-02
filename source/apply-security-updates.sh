@@ -42,7 +42,7 @@ if [[ "$update_required" == 0 ]]; then
   exit 0
 fi
 
-# Install the same package set used during the image build.
+# Use the archive set downloaded and verified during the image build.
 shopt -s nullglob
 packages=("$package_dir"/debs/*.deb)
 
@@ -52,10 +52,15 @@ packages=("$package_dir"/debs/*.deb)
 [[ -x /usr/sbin/policy-rc.d ]] \
   || fail "policy-rc.d is missing or not executable."
 
-echo '[security] Installing packages into the existing container filesystem.'
+echo '[security] Installing the approved local packages.'
 
 export DEBIAN_FRONTEND=noninteractive
-dpkg --force-confold --install "${packages[@]}" \
+# APT can configure pre-dependencies before unpacking packages that require them.
+# Disable repository sources so APT uses only the verified local archives.
+apt-get --yes --no-install-recommends --no-remove \
+  -o Dir::Etc::sourcelist= -o Dir::Etc::sourceparts= \
+  -o Dpkg::Options::=--force-confold \
+  install "${packages[@]}" \
   || fail "Package installation failed; service startup is blocked."
 
 # Verify that every package is correctly installed at the expected version.
