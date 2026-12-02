@@ -31,7 +31,7 @@ services:
       timeout: 5s
       retries: 3
     restart: always
-    image: mariadb:10.11
+    image: mariadb:10.11.20
     environment:
       MYSQL_ROOT_PASSWORD_FILE: /run/secrets/mysql_root_password
       MYSQL_USER: freepbxuser
@@ -105,7 +105,7 @@ services:
 
   fail2ban:
     restart: unless-stopped
-    image: lscr.io/linuxserver/fail2ban:latest
+    image: lscr.io/linuxserver/fail2ban:1.1.0-r2-ls51
     container_name: fail2ban
     network_mode: host
     cap_add:

@@ -7,7 +7,7 @@ Upon starting this multi-container application, it will give you a turnkey PBX s
 * FreePBX 17.0.21
 * PHP 8.2.31
 * Asterisk 21.10.2
-* MariaDB 10.11.14
+* MariaDB 10.11 LTS
 * Fail2ban pre-configured with restrictive enforcement rules
 * Email notifications
 * Logrotate configured also for Asterisk and Freepbx
