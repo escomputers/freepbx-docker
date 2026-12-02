@@ -70,6 +70,10 @@ RUN set -eux \
   && menuselect/menuselect --disable BUILD_NATIVE --enable format_mp3 menuselect.makeopts \
   && make -j"$(nproc)" \
   && make install \
+  # An existing /var volume hides the XML installed by this build.
+  # Keep a copy outside that mount so the entrypoint can restore it at startup.
+  && install -D -m 0644 /var/lib/asterisk/documentation/core-en_US.xml \
+    /usr/local/share/asterisk/core-en_US.xml \
   && make samples \
   && ldconfig \
   # Create asterisk user and give permissions
