@@ -13,7 +13,7 @@ Upon starting this multi-container application, it will give you a turnkey secur
 * Logrotate configured also for Asterisk and Freepbx
 * Supports data persistence
 * Base image Debian [debian:bookworm-slim](https://hub.docker.com/_/debian/)
-* Apache 2.4.65
+* Apache 2.4
 * NodeJS v18.20.4
 * DAHDI channel not supported
 
@@ -106,6 +106,8 @@ sudo docker compose exec -it freepbx certbot --apache -d your.domain.com --email
 ```
 
 Login to the web server's admin URL and start configuring the system!
+
+Before production, update all installed FreePBX modules from the Module Admin web page. Updates will persist if you don't delete the existing volumes.
 
 ## Maintenance
 
