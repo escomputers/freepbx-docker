@@ -33,12 +33,6 @@ get_default_iface() {
 
 freepbxip="172.18.0.20"
 rtp_port_range="16384-32767"
-DEFAULT_IFACE="$(get_default_iface)"
-
-if [[ -z "$DEFAULT_IFACE" ]]; then
-  echo "ERROR: Could not detect default egress interface." >&2
-  exit 1
-fi
 
 # Read the optional RTP port range
 prev=""
@@ -92,32 +86,59 @@ elif [[ "$OSTYPE" == "darwin"* || "$OSTYPE" == "cygwin" || "$OSTYPE" == "msys" |
 # Configure Iptables for RTP ports on Linux
 else
     if [[  "$OSTYPE" == "linux-gnu"*  ]]; then
-        echo "Configuring iptables rules for RTP ports"
-
-        # Allow incoming UDP traffic to container on the RTP port range on the DOCKER-USER chain 
-        # to ensure media packets are accepted before other rules are applied.
-        if ! sudo iptables -C DOCKER-USER -p udp -d "$freepbxip" --dport "${rtp_port_range/-/:}" -j ACCEPT 2>/dev/null; then
-            if ! sudo iptables -I DOCKER-USER -p udp -d "$freepbxip" --dport "${rtp_port_range/-/:}" -j ACCEPT; then
-              echo "ERROR: Could not add the incoming RTP rule in DOCKER-USER." >&2
-              exit 1
-            fi
-            echo "Rule for incoming RTP traffic added!"
-        else
-            echo "Rule for incoming RTP traffic already in place."
+        # Preserve automatic RTP setup for CI and other non-interactive callers.
+        configure_rtp=true
+        if [[ -t 0 ]]; then
+            while true; do
+                if ! read -r -p "Configure host firewall rules to forward RTP traffic to $freepbxip on UDP ports $rtp_port_range? [y/N] " rtp_answer; then
+                    echo "ERROR: Could not read RTP configuration choice." >&2
+                    exit 1
+                fi
+                case "$rtp_answer" in
+                    [yY]|[yY][eE][sS]) break ;;
+                    [nN]|[nN][oO]|"") configure_rtp=false; break ;;
+                    *) echo "Please answer yes or no." ;;
+                esac
+            done
         fi
 
-        # Destination NAT for RTP: forward inbound UDP traffic arriving on the default egress interface
-        # and matching the RTP port range to the FreePBX host.
-        if ! sudo iptables -t nat -C PREROUTING -i "$DEFAULT_IFACE" -p udp --dport "${rtp_port_range/-/:}" \
-            -j DNAT --to-destination "$freepbxip:${rtp_port_range/:/-}" 2>/dev/null; then
-            if ! sudo iptables -t nat -A PREROUTING -i "$DEFAULT_IFACE" -p udp --dport "${rtp_port_range/-/:}" \
-            -j DNAT --to-destination "$freepbxip:${rtp_port_range/:/-}"; then
-              echo "ERROR: Could not add the RTP destination NAT rule in PREROUTING." >&2
-              exit 1
+        if [[ "$configure_rtp" == true ]]; then
+            # Manual RTP setup does not need automatic interface detection.
+            DEFAULT_IFACE="$(get_default_iface)"
+            if [[ -z "$DEFAULT_IFACE" ]]; then
+                echo "ERROR: Could not detect default egress interface." >&2
+                exit 1
             fi
-            echo "Rule for Destination NAT RTP added!"
+
+            echo "Configuring iptables rules for RTP ports"
+
+            # Allow incoming UDP traffic to container on the RTP port range on the DOCKER-USER chain
+            # to ensure media packets are accepted before other rules are applied.
+            if ! sudo iptables -C DOCKER-USER -p udp -d "$freepbxip" --dport "${rtp_port_range/-/:}" -j ACCEPT 2>/dev/null; then
+                if ! sudo iptables -I DOCKER-USER -p udp -d "$freepbxip" --dport "${rtp_port_range/-/:}" -j ACCEPT; then
+                  echo "ERROR: Could not add the incoming RTP rule in DOCKER-USER." >&2
+                  exit 1
+                fi
+                echo "Rule for incoming RTP traffic added!"
+            else
+                echo "Rule for incoming RTP traffic already in place."
+            fi
+
+            # Destination NAT for RTP: forward inbound UDP traffic arriving on the default egress interface
+            # and matching the RTP port range to the FreePBX host.
+            if ! sudo iptables -t nat -C PREROUTING -i "$DEFAULT_IFACE" -p udp --dport "${rtp_port_range/-/:}" \
+                -j DNAT --to-destination "$freepbxip:${rtp_port_range/:/-}" 2>/dev/null; then
+                if ! sudo iptables -t nat -A PREROUTING -i "$DEFAULT_IFACE" -p udp --dport "${rtp_port_range/-/:}" \
+                -j DNAT --to-destination "$freepbxip:${rtp_port_range/:/-}"; then
+                  echo "ERROR: Could not add the RTP destination NAT rule in PREROUTING." >&2
+                  exit 1
+                fi
+                echo "Rule for Destination NAT RTP added!"
+            else
+                echo "Rule for Destination NAT RTP already in place."
+            fi
         else
-            echo "Rule for Destination NAT RTP already in place."
+            echo "Skipping RTP configuration. Configure RTP forwarding manually for your deployment."
         fi
 
         # Start services and wait for their healthchecks to pass

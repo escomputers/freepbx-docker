@@ -13,7 +13,7 @@ Upon starting this multi-container application, it will give you a turnkey secur
 * Logrotate configured also for Asterisk and Freepbx
 * Supports data persistence
 * Base image Debian [debian:bookworm-slim](https://hub.docker.com/_/debian/)
-* Apache 2.4.65
+* Apache 2.4
 * NodeJS v18.20.4
 * DAHDI channel not supported
 
@@ -30,9 +30,10 @@ RTP ports e.g. `16384-32767/udp` require a particular configuration in order to 
 properly exposed.\
 There's a [known issue](https://github.com/moby/moby/issues/11185) about Docker and its way to expose a large range of ports, since each port exposed loads another process into memory and you may be experiencing a low memory condition.\
 As a trade-off, those ports are going to be exposed via Docker host `iptables` manually.\
-So [run.sh](run.sh) will take care of iptables configuration, besides building and running the image.
+So [run.sh](run.sh) can configure these iptables rules before starting the Compose project. In non-interactive mode it configures the RTP rules automatically.
 
 ### Host requirements
+- Make sure you have a properly configured firewall in place.
 - `ip`, `iptables` and `awk` commands
 - iptables rules inside the Docker chains will bypass any firewall rule on the system
 - Iptables rules are temporary, unless you make them persistent in this way (Debian-like):
@@ -54,6 +55,10 @@ sudo sh -c 'iptables-save > /etc/iptables/rules.v4'
     "dns": ["1.1.1.1"]
   }
   ```
+
+- The default subnet is `172.18.0.0/16`. If it overlaps with an existing network:
+  - update the subnet and gateway under `networks.defaultnet` and both services' `ipv4_address` values in [docker-compose.yaml](docker-compose.yaml)
+  - when running `run.sh` in a interactive terminal, answer No to automatic RTP configuration and configure RTP firewall rules manually for your chosen network.
 
 ## Usage
 1. Create required passwords:
@@ -84,7 +89,7 @@ Then edit the value of `services.freepbx.image` in the [docker-compose.yaml](doc
 
 3. OPTION B: if you want to use the pre-built image on Docker Hub, jump to the next step directly
 
-4. Configure RTP ports on the host and build + run the Compose project:
+4. Configure RTP ports on the host (Optional), then start the Compose project:
 ```bash
 sudo bash run.sh
 # If you want to override the default RTP port range (16384-32767):
@@ -106,6 +111,8 @@ sudo docker compose exec -it freepbx certbot --apache -d your.domain.com --email
 ```
 
 Login to the web server's admin URL and start configuring the system!
+
+Before production, update all installed FreePBX modules from the Module Admin web page. Updates will persist if you don't delete the existing volumes.
 
 ## Maintenance
 
