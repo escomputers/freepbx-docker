@@ -1,5 +1,9 @@
 # Image changelog
 
+## 17-nofail2ban-r5
+
+- Updated 33 Debian packages, including Apache 2.4.72 and glibc 2.36-9+deb12u15.
+
 ## 17-nofail2ban-r4
 
 - Upgraded Asterisk from 21.10.2 to 22.12.0 LTS.
