@@ -29,25 +29,16 @@ The following ports are exposed via Docker.
 RTP ports e.g. `16384-32767/udp` require a particular configuration in order to be
 properly exposed.\
 There's a [known issue](https://github.com/moby/moby/issues/11185) about Docker and its way to expose a large range of ports, since each port exposed loads another process into memory and you may be experiencing a low memory condition.\
-As a trade-off, those ports are going to be exposed via Docker host `iptables` manually.\
-So [run.sh](run.sh) can configure these iptables rules before starting the Compose project. In non-interactive mode it configures the RTP rules automatically.
+As a trade-off, those ports are going to be exposed via Docker host `iptables` using [run.sh](run.sh).
 
 ### Host requirements
-- Make sure you have a properly configured firewall in place.
-- `ip`, `iptables` and `awk` commands
-- iptables rules inside the Docker chains will bypass any firewall rule on the system
-- Iptables rules are temporary, unless you make them persistent in this way (Debian-like):
-```bash
-sudo apt-get update
-sudo apt-get install -y iptables-persistent
-sudo systemctl enable netfilter-persistent
-sudo systemctl restart netfilter-persistent
-sudo systemctl status netfilter-persistent
 
-# Every time you make a change to iptables, remember to save to disk
-sudo sh -c 'iptables-save > /etc/iptables/rules.v4'
-```
-- Customize Fail2ban preferences by editing the file `fail2ban/jail.local`. Currently it bans 2 consecutive failed SIP registration attempts within 30 seconds for 1 week.
+- Linux AMD64 (x86-64)
+- Docker Engine (rootful) ≥ 24.0.9, installed locally
+- Docker Compose ≥ 2.27.2
+- `ip`, `iptables` and `awk` commands
+- Make sure you have a properly configured firewall in place. Iptables rules inside the Docker chains will bypass any firewall rule on the system and those rules are temporary, unless you make them persistent (check out Usage section)
+- For Fail2ban service, customize your preferences by editing the file [jail.local](source/fail2ban/jail.local). Currently it bans 2 consecutive failed SIP registration attempts within 30 seconds for 1 week. If you plan to not use it, just comment the whole section in the Compose file.
 
 - Make sure you have a valid DNS server for Docker containers by adding the following to `/etc/docker/daemon.json` (restart Docker after saving the file):
   ```json
@@ -56,9 +47,7 @@ sudo sh -c 'iptables-save > /etc/iptables/rules.v4'
   }
   ```
 
-- The default subnet is `172.18.0.0/16`. If it overlaps with an existing network:
-  - update the subnet and gateway under `networks.defaultnet` and both services' `ipv4_address` values in [docker-compose.yaml](docker-compose.yaml)
-  - when running `run.sh` in a interactive terminal, answer No to automatic RTP configuration and configure RTP firewall rules manually for your chosen network.
+- The default subnet is `172.18.0.0/16`. If it overlaps with an existing network, update the subnet and gateway under `networks.defaultnet` and both services' `ipv4_address` values in [docker-compose.yaml](docker-compose.yaml)
 
 ## Usage
 1. Create required passwords:
@@ -89,22 +78,38 @@ Then edit the value of `services.freepbx.image` in the [docker-compose.yaml](doc
 
 3. OPTION B: if you want to use the pre-built image on Docker Hub, jump to the next step directly
 
-4. Configure RTP ports on the host (Optional), then start the Compose project:
+4. Deploy the project
 ```bash
-sudo bash run.sh
-# If you want to override the default RTP port range (16384-32767):
-sudo bash run.sh --rtp 10000-20000
-# NOTE
-# If you run the script with the default RTP range 16384-32767 and later rerun it with a different range, the iptables rules from the previous range remain in place and you have to delete those rules manually before or after applying the new range.
-
-# Install Freepbx
-sudo bash run.sh --install-freepbx
+bash run.sh
 
 # Optional, clean up containers, network and volumes
-sudo bash run.sh --clean-all
+bash run.sh --clean-all
 ```
 
-5. TLS support using Let's Encrypt DNS challenge
+5. Configure RTP ports on the host (optional you manage the firewall on your own)
+```bash
+# The command is idempotent and is able to manage ports range changes by replacing only the rules marked for this project. So, use the same project directory and Compose project name to remove them, even after deleting the containers.
+
+# Default UDP range 16384-32767
+sudo bash run.sh --rtp
+# Or you can customize as you want
+sudo bash run.sh --rtp 10000-20000
+
+# For removal
+sudo bash run.sh --remove-rtp
+
+# To make them persistent (Debian-like)
+sudo apt-get update
+sudo apt-get install -y iptables-persistent
+sudo systemctl enable netfilter-persistent
+sudo systemctl restart netfilter-persistent
+sudo systemctl status netfilter-persistent
+
+# Every time you make a change to iptables, remember to save to disk
+sudo sh -c 'iptables-save > /etc/iptables/rules.v4'
+```
+
+6. TLS support using Let's Encrypt DNS challenge
 ```bash
 # Make sure to have both 80 and 443 TCP ports allowed by the firewall and a valid DNS record A
 sudo docker compose exec -it freepbx certbot --apache -d your.domain.com --email your-email@email.com --agree-tos --redirect -n
